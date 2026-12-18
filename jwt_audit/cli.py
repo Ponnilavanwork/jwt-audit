@@ -1,0 +1,84 @@
+import argparse
+import json
+import sys
+from rich.console import Console
+from rich.panel import Panel
+from rich.table import Table
+
+from jwt_audit.core import analyze_token, crack_hmac_secret, decode_jwt, forge_none_token
+
+console = Console()
+
+SEV_STYLE = {
+    "CRITICAL": "bold red",
+    "HIGH": "red",
+    "MEDIUM": "yellow",
+    "LOW": "cyan",
+    "INFO": "dim",
+}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        prog="jwt-audit",
+        description="CLI JSON Web Token security auditor for authorized testing.",
+    )
+    parser.add_argument("token", help="JWT string (with or without 'Bearer ' prefix)")
+    parser.add_argument("-w", "--wordlist", help="Wordlist path to test weak HS256/HS384/HS512 secrets")
+    parser.add_argument("--forge-none", action="store_true", help="Print a forged alg:none token for authorized labs")
+    parser.add_argument("-o", "--output", help="Save findings report as JSON (.json)")
+    args = parser.parse_args()
+
+    try:
+        decoded = decode_jwt(args.token)
+    except ValueError as exc:
+        console.print(f"[bold red]Error:[/] {exc}")
+        sys.exit(1)
+
+    console.print(Panel(json.dumps(decoded["header"], indent=2), title="JWT Header", border_style="cyan"))
+    console.print(Panel(json.dumps(decoded["payload"], indent=2), title="JWT Payload", border_style="green"))
+
+    findings = analyze_token(decoded)
+
+    if args.wordlist:
+        try:
+            secret = crack_hmac_secret(decoded, args.wordlist)
+            if secret is not None:
+                findings.insert(0, {
+                    "severity": "CRITICAL",
+                    "check": "weak-secret",
+                    "detail": f"HMAC secret cracked: '{secret}'",
+                })
+            else:
+                console.print("[dim]No matching secret found in wordlist.[/]")
+        except (ValueError, FileNotFoundError) as exc:
+            console.print(f"[bold red]Wordlist error:[/] {exc}")
+
+    table = Table(title="Security Audit Findings")
+    table.add_column("Severity", style="bold")
+    table.add_column("Check")
+    table.add_column("Detail")
+
+    for f in findings:
+        style = SEV_STYLE.get(f["severity"], "white")
+        table.add_row(f"[{style}]{f['severity']}[/]", f["check"], f["detail"])
+
+    console.print(table)
+
+    if args.forge_none:
+        forged = forge_none_token(decoded)
+        console.print(Panel(forged, title="Forged alg:none Token (Authorized Labs Only)", border_style="red"))
+
+    if args.output:
+        report = {
+            "header": decoded["header"],
+            "payload": decoded["payload"],
+            "findings": findings,
+        }
+        with open(args.output, "w", encoding="utf-8") as fh:
+            json.dump(report, fh, indent=2)
+        console.print(f"[green]Report saved to {args.output}[/]")
+
+
+if __name__ == "__main__":
+    main()
