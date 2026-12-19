@@ -1,4 +1,5 @@
 # jwt-audit
+![CI](https://github.com/Ponnilavanwork/jwt-audit/actions/workflows/ci.yml/badge.svg)
 
 CLI JSON Web Token (JWT) security auditor for authorized penetration testing, CTFs, and bug bounty labs.
 
