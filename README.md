@@ -32,3 +32,8 @@ CLI JSON Web Token (JWT) security auditor for authorized penetration testing, CT
 
 ## Disclaimer
 For educational use and authorized security testing only. Do not test tokens or systems without explicit permission.
+
+## Quick Demo
+Use the bundled sample wordlist to test weak HMAC secret detection locally:
+
+    jwt-audit "<HS256_JWT>" -w examples/common-secrets.txt
