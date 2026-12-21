@@ -18,6 +18,29 @@ SEV_STYLE = {
 }
 
 
+def format_markdown(decoded: dict, findings: list[dict[str, str]]) -> str:
+    lines = [
+        "# JWT Audit Report",
+        "",
+        "## Header",
+        "```json",
+        json.dumps(decoded["header"], indent=2),
+        "```",
+        "",
+        "## Payload",
+        "```json",
+        json.dumps(decoded["payload"], indent=2),
+        "```",
+        "",
+        "## Findings",
+        "| Severity | Check | Detail |",
+        "| --- | --- | --- |",
+    ]
+    for f in findings:
+        lines.append(f"| **{f['severity']}** | `{f['check']}` | {f['detail']} |")
+    return "\n".join(lines) + "\n"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         prog="jwt-audit",
@@ -26,7 +49,7 @@ def main() -> None:
     parser.add_argument("token", help="JWT string (with or without 'Bearer ' prefix)")
     parser.add_argument("-w", "--wordlist", help="Wordlist path to test weak HS256/HS384/HS512 secrets")
     parser.add_argument("--forge-none", action="store_true", help="Print a forged alg:none token for authorized labs")
-    parser.add_argument("-o", "--output", help="Save findings report as JSON (.json)")
+    parser.add_argument("-o", "--output", help="Save findings report as JSON (.json) or Markdown (.md)")
     args = parser.parse_args()
 
     try:
@@ -70,13 +93,18 @@ def main() -> None:
         console.print(Panel(forged, title="Forged alg:none Token (Authorized Labs Only)", border_style="red"))
 
     if args.output:
-        report = {
-            "header": decoded["header"],
-            "payload": decoded["payload"],
-            "findings": findings,
-        }
-        with open(args.output, "w", encoding="utf-8") as fh:
-            json.dump(report, fh, indent=2)
+        if args.output.lower().endswith(".md"):
+            content = format_markdown(decoded, findings)
+            with open(args.output, "w", encoding="utf-8") as fh:
+                fh.write(content)
+        else:
+            report = {
+                "header": decoded["header"],
+                "payload": decoded["payload"],
+                "findings": findings,
+            }
+            with open(args.output, "w", encoding="utf-8") as fh:
+                json.dump(report, fh, indent=2)
         console.print(f"[green]Report saved to {args.output}[/]")
 
 
