@@ -71,3 +71,15 @@ def test_crack_hmac_secret(tmp_path):
     wl = tmp_path / "words.txt"
     wl.write_text("password\nadmin\nqwerty123\nsecret\n", encoding="utf-8")
     assert crack_hmac_secret(decode_jwt(tok), str(wl)) == "qwerty123"
+
+
+def test_format_markdown():
+    from jwt_audit.cli import format_markdown
+
+    tok = make_hs256_token({"alg": "HS256", "typ": "JWT"}, {"sub": "1"}, "secret")
+    decoded = decode_jwt(tok)
+    findings = analyze_token(decoded)
+    md = format_markdown(decoded, findings)
+    assert "# JWT Audit Report" in md
+    assert "| Severity | Check | Detail |" in md
+    assert "`claim:exp`" in md
