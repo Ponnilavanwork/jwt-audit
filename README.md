@@ -37,3 +37,8 @@ For educational use and authorized security testing only. Do not test tokens or 
 Use the bundled sample wordlist to test weak HMAC secret detection locally:
 
     jwt-audit "<HS256_JWT>" -w examples/common-secrets.txt
+
+## Markdown Report Export
+Save findings as a Markdown report (handy for bug bounty submissions or CTF writeups):
+
+    jwt-audit "<JWT>" -o report.md
