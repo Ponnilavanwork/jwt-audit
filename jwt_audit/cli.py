@@ -52,8 +52,13 @@ def main() -> None:
     parser.add_argument("-o", "--output", help="Save findings report as JSON (.json) or Markdown (.md)")
     args = parser.parse_args()
 
+    raw_token = sys.stdin.read().strip() if args.token == "-" else args.token
+    if not raw_token:
+        console.print("[bold red]Error:[/] No JWT provided via argument or stdin.")
+        sys.exit(1)
+
     try:
-        decoded = decode_jwt(args.token)
+        decoded = decode_jwt(raw_token)
     except ValueError as exc:
         console.print(f"[bold red]Error:[/] {exc}")
         sys.exit(1)
