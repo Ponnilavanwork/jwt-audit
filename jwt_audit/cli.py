@@ -113,5 +113,9 @@ def main() -> None:
         console.print(f"[green]Report saved to {args.output}[/]")
 
 
+    if any(f["severity"] in ("HIGH", "CRITICAL") for f in findings):
+        sys.exit(2)
+
+
 if __name__ == "__main__":
     main()
